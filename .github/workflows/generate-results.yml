@@ -1,0 +1,40 @@
+name: Generate Results
+
+on:
+  workflow_dispatch:
+    inputs:
+      n_samples:
+        description: "Number of test samples"
+        default: "5000"
+        type: string
+      epochs:
+        description: "Training epochs"
+        default: "10"
+        type: string
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Train and generate plots
+        run: |
+          python run.py --n-samples ${{ inputs.n_samples }} --epochs ${{ inputs.epochs }}
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git diff --staged --quiet || git commit -m "Generate activation atlas results"
+          git push
